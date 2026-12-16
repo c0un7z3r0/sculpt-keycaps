@@ -119,7 +119,77 @@ THUMB_FACE_TILT = [     2.0    ,      2.0    ,      2.0    ,      0.0    ]      
 THUMB_SWEEP     = [  (8, 5.0)  ,   (8, 6.0)  ,   (8, 7.0)  ,   (0, 0.0)  ]      # Thumb sweep angles as (pitch, yaw).
 
 
-# Build mode: left / right / both.
+
+# Top engraving. Right matrix is in physical left-to-right order.
+# Thumb arrays follow THUMB_HEIGHTS index order (inner to outer).
+TOP_LEGEND_ENABLED = True  # Default; override with --legends / --no-legends
+TOP_LEGEND_FONT = "JetBrainsMono Nerd Font Propo"
+TOP_LEGEND_FONT_KIND = "bold"
+# Set to an absolute path or a path relative to this script, e.g.
+# "fonts/JetBrainsMonoNerdFont-Bold.ttf" (font must be supplied separately).
+# Use None to resolve the exact family/style via Linux fontconfig (fc-match).
+# Explicit paths take precedence.
+# try this: fc-list | grep -i "JetBrainsMono" | grep -i "Nerd"
+# TOP_LEGEND_FONT_PATH = "/usr/share/fonts/TTF/JetBrainsMonoNerdFontPropo-Bold.ttf"
+TOP_LEGEND_FONT_PATH = None
+TOP_LEGEND_SIZE = 3.8
+TOP_LEGEND_DEPTH = 0.3
+TOP_LEGEND_MAX_WIDTH = 10.0
+TOP_LEGEND_MAX_HEIGHT = 8.0
+TOP_LEGEND_LINE_GAP = 1.0
+TOP_LEGEND_OFFSET_X = 0.0
+TOP_LEGEND_OFFSET_Y = 0.0
+TOP_LEGEND_MIN_REMAINING = 0.5
+# TOP_LEGEND_TEST = "1 !\nF1"
+# Nerd Font icons
+BACKSPACE = "\udb80\udf0d"
+ENTER = "\udb80\udf11"
+SPACE = "\udb84\udc50"
+TAB = "\udb80\udf12"
+CAPS = "\udb81\ude32"
+CMD = "\udb81\ude33"
+CTRL = "\udb81\ude34"
+ALT = "\udb81\ude35"
+SHIFT = "\udb81\ude36"
+LEFT = "\uf104"
+RIGHT = "\uf105"
+UP = "\uf106"
+DOWN = "\uf107"
+HOME = "\uf100"
+END = "\uf101"
+PGUP = "\uf102"
+PGDN = "\uf103"
+LOWER = "\udb83\ude4c"
+RAISE = "\udb83\ude4d"
+# Usage examples:
+TOP_LEGEND_TEST = f"{BACKSPACE}\nF12"
+# TOP_LEGEND_TEST = f"{ENTER} {SPACE}"
+# Legend matrices are in physical left-to-right order.
+# Include disabled keys as empty strings.
+# Left half:  disabled column on the right.
+# Right half: disabled column on the left.
+# Do not mirror legend matrices automatically.
+# Homing bumps: F, J, Lower, Raise.
+KEY_LEGENDS_LEFT = [
+    ["` ~ Ё",            "1 !\nF1", "2 @\nF2", "3 #\nF3", "4 $\nF4", "5 %\nF5", ""],
+    ["Esc",              "Q Й",     "W Ц",     "E У",     "R К",     "T Е",     ""],
+    [f"{TAB}",           "A Ф",     "S Ы",     "D В",     "F А",     "G П",     ""], # This row, 5th column - homing bump
+    [f"{SHIFT}\n{CAPS}", "Z Я",     "X Ч",     "C С",     "V М",     "B И",     ""],
+    ["",                 "",        f"{CTRL}", f"{CMD}",  "",        "",        ""],
+]
+KEY_LEGENDS_RIGHT = [
+    ["", "6 ^\nF6", "7 &\nF7", "8 *\nF8",         "9 (\nF9",         "0 )\nF10",  "- _\nF11",        ],
+    ["", "Y Н",     "U Г",     "I Ш\nIns",        "O Щ",             "P З\nPrSc", f"{BACKSPACE}\nF12"],
+    ["", "H Р",     "J О",     "K Л",             "L Д",             "; : Ж",     "\" \' Э",         ], # This row, 3rd column - homing bump
+    ["", "N Т",     "M Ь",     f"{UP}\n{PGUP}",   ", < Б",           ". > Ю",     "/ ? . ,\n\\ |",   ],
+    ["", "",        "",        f"{DOWN}\n{PGDN}", f"{RIGHT}\n{END}", "",          "",                ],
+]
+THUMB_LEGENDS_LEFT = ["", f"{ALT}", f"] }} Ъ\n{LOWER}", f"{SPACE}"] # 3rd is homing bump
+THUMB_LEGENDS_RIGHT = [f"{ENTER}", f"[ {{ Х\n{RAISE}", f"{LEFT}\n{HOME}", ""] # 2nd is homing bump
+FN_LEGENDS_LEFT = [""] * 7
+FN_LEGENDS_RIGHT = [""] * 7
+
+# Build mode: single / left / right / both.
 MODE = "left"
 
 # =============================================================================
@@ -1853,7 +1923,131 @@ def _join_stem_to_body(body, stems, sc, spacing, lift, label="", cavity=None):
         return rounded
 
 
+def _normalize_top_legend(text: str) -> str:
+    """Accept UTF-16 surrogate pairs as well as native Unicode code points."""
+    try:
+        return text.encode("utf-16-le", errors="surrogatepass").decode("utf-16-le")
+    except UnicodeDecodeError as exc:
+        raise ValueError(f"Invalid Unicode surrogate in top legend: {text!r}") from exc
+
+
+@lru_cache(maxsize=32)
+def _resolve_top_legend_font(family, kind, explicit_path):
+    from pathlib import Path
+    import subprocess
+    if explicit_path:
+        path = Path(explicit_path).expanduser()
+        if not path.is_absolute():
+            path = Path(globals().get("__file__", ".")).resolve().parent / path
+    else:
+        style = {"regular": "Regular", "bold": "Bold", "italic": "Italic"}.get(kind.lower(), kind)
+        try:
+            result = subprocess.run(
+                ["fc-match", "-f", "%{family}\\n%{style}\\n%{file}\\n", f"{family}:style={style}"],
+                capture_output=True, text=True, check=True, timeout=10)
+        except (OSError, subprocess.SubprocessError) as exc:
+            raise ValueError("Cannot resolve font via fc-match; set TOP_LEGEND_FONT_PATH") from exc
+        fields = result.stdout.splitlines()
+        if len(fields) != 3:
+            raise ValueError(f"Unexpected fc-match output for {family!r}")
+        families, styles, filename = fields
+        if family.casefold() not in {v.strip().casefold() for v in families.split(",")} or style.casefold() not in {v.strip().casefold() for v in styles.split(",")}:
+            raise ValueError(f"Requested font {family!r} ({style}) not found; fc-match returned {families} ({styles}). Set TOP_LEGEND_FONT_PATH.")
+        path = Path(filename)
+    if not path.is_file():
+        raise FileNotFoundError(path)
+    print(f"[top legend] font: {path}")
+    return path
+
+
 @_trace("build_keycap")
+def _engrave_top(body, cavity, legend, kc, n, face_offset, face_angle,
+                 z_base, dimple_depth, face_tilt, homing_bump=False):
+    """Cut glyph prisms limited by a translated copy of the dimple tool.
+    Depth is measured along local face Z, not along the surface normal.
+    """
+    if not TOP_LEGEND_ENABLED or not legend.strip():
+        return body
+    legend = _normalize_top_legend(legend)
+    lines = legend.split("\n")
+    if len(lines) > 2:
+        raise ValueError(f"Top legend supports at most two lines: {legend!r}")
+    if TOP_LEGEND_DEPTH <= 0 or TOP_LEGEND_SIZE <= 0 or TOP_LEGEND_LINE_GAP < 0:
+        raise ValueError("Invalid top legend dimensions")
+    kwargs = dict(font=TOP_LEGEND_FONT, kind=TOP_LEGEND_FONT_KIND,
+                  halign="center", valign="center", combine=False, clean=True)
+    path = _resolve_top_legend_font(TOP_LEGEND_FONT, TOP_LEGEND_FONT_KIND, TOP_LEGEND_FONT_PATH)
+    kwargs["fontPath"] = str(path)
+    # Optional cmap validation, especially useful for Nerd Font PUA glyphs.
+    try:
+        from fontTools.ttLib import TTFont
+    except ImportError:
+        TTFont = None
+    if TTFont:
+        with TTFont(str(path)) as font:
+            cmap = font.getBestCmap() or {}
+            missing = [c for c in legend if not c.isspace() and ord(c) not in cmap]
+            if missing:
+                raise ValueError(f"Missing glyphs in {path.name}: {missing!r}")
+    rows = []
+    for line in lines:
+        if not line.strip():
+            rows.append(([], 0., TOP_LEGEND_SIZE * .75))
+            continue
+        solids = cq.Workplane("XY").text(line, TOP_LEGEND_SIZE, 1., **kwargs).solids().vals()
+        if not solids:
+            raise ValueError(f"No glyph geometry for {line!r}")
+        bb = cq.Compound.makeCompound(solids).BoundingBox()
+        centered = [translate_solid(g, -(bb.xmin+bb.xmax)/2, -(bb.ymin+bb.ymax)/2, -bb.zmin) for g in solids]
+        rows.append((centered, bb.xlen, bb.ylen))
+    gap = TOP_LEGEND_LINE_GAP * (len(rows)-1)
+    max_h = min(TOP_LEGEND_MAX_HEIGHT, 5.0) if homing_bump else TOP_LEGEND_MAX_HEIGHT
+    scale = min(1., TOP_LEGEND_MAX_WIDTH/max(r[1] for r in rows), (max_h-gap)/sum(r[2] for r in rows))
+    if scale <= 0:
+        raise ValueError("Top legend does not fit")
+    total = sum(r[2]*scale for r in rows)+gap
+    y = total/2 + TOP_LEGEND_OFFSET_Y + (2.0 if homing_bump else 0.)
+    ai = compute_angle_index(n)
+    off = adjust_offsets(n, face_offset, ai)
+    ang = adjust_angles(n, face_angle, ai)
+    trsf = _compose_trsf(ang[0]+face_tilt, ang[1], ang[2], off[0], off[1], off[2]+z_base)
+    local = _transform_solid_with_trsf(body, trsf.Inverted())
+    # Glyph prisms span the complete upper surface; the dimple limits their depth.
+    prisms = []
+    for glyphs, _, h in rows:
+        cy = y-h*scale/2
+        for glyph in glyphs:
+            g = scale_solid(glyph, scale)
+            gt = gp_GTrsf()
+            gt.SetVectorialPart(gp_Mat(1,0,0, 0,1,0, 0,0,40/scale))
+            g = cq.Solid(BRepBuilderAPI_GTransform(g.wrapped, gt, True).Shape())
+            prisms.append(translate_solid(g, TOP_LEGEND_OFFSET_X, cy, -20.))
+        y -= h*scale + TOP_LEGEND_LINE_GAP
+    text = cq.Compound.makeCompound(prisms)
+    if dimple_depth > 0:
+        dimple = make_dimple(kc, n, face_offset, face_angle, dimple_depth, 1., z_base, face_tilt)
+        if dimple is None:
+            raise RuntimeError("Cannot construct top engraving dimple")
+        dimple = _transform_solid_with_trsf(dimple, trsf.Inverted())
+        def limit(depth):
+            return text.intersect(translate_solid(dimple, 0, 0, -depth))
+    else:
+        def limit(depth):
+            slab = cq.Workplane("XY").box(100,100,20,centered=(True,True,False)).translate((0,0,-depth)).val()
+            return text.intersect(slab)
+    cutter = limit(TOP_LEGEND_DEPTH)
+    if cavity is None:
+        raise RuntimeError("Cannot verify engraving clearance without cavity")
+    local_cavity = _transform_solid_with_trsf(cavity, trsf.Inverted())
+    if limit(TOP_LEGEND_DEPTH + TOP_LEGEND_MIN_REMAINING).intersect(local_cavity).Volume() > 1e-6:
+        raise ValueError(f"Insufficient wall clearance for top legend {legend!r}")
+    result = local.cut(cutter)
+    solids = result.Solids()
+    if len(solids) != 1 or not solids[0].isValid() or local.Volume()-result.Volume() < 1e-6:
+        raise RuntimeError(f"Invalid or empty engraving: {legend!r}")
+    return _transform_solid_with_trsf(solids[0], trsf)
+
+
 def build_keycap(
     kc: KeycapConfig = KC,
     sc: StemConfig = SC,
@@ -1868,6 +2062,7 @@ def build_keycap(
     homing_bump: bool = False,
     support_angle: Optional[float] = None,
     support_direction: Optional[int] = None,
+    top_legend: str = "",
 ) -> List[cq.Solid]:
 
 
@@ -1922,6 +2117,9 @@ def build_keycap(
                            cavity_solid=cav_sol,
                            inner_label_solids=lbl_solid)
 
+
+    body = _engrave_top(body, cav_sol, top_legend, kc, n, skirt_face_offset,
+                        face_angle, skirt_z_base, dimple_depth, face_tilt, homing_bump)
 
     if homing_bump:
         with _trace_block("build_keycap.homing_bump_build"):
@@ -2249,6 +2447,12 @@ def _build_hand_solids(
     _LABELS_MATRIX, _THUMB_LABELS = _k4_label_tables(
         design, lc, _label_template, is_right)
 
+    legends = KEY_LEGENDS_RIGHT if is_right else KEY_LEGENDS_LEFT
+    thumbs = THUMB_LEGENDS_RIGHT if is_right else THUMB_LEGENDS_LEFT[::-1] # Reverse right thumbs array
+    fn_legends = FN_LEGENDS_RIGHT if is_right else FN_LEGENDS_LEFT
+    _validate_k4_matrix(legends, lc, "top legends")
+    if len(thumbs) != 4 or len(fn_legends) != n_cols:
+        raise ValueError("Invalid thumb or Fn legend count")
     _row_supports = []
     for j in range(n_rows):
         heights = [(_key_height[j][i] if _key_height[j][i] is not None
@@ -2299,6 +2503,7 @@ def _build_hand_solids(
             parts = build_keycap(kc, sc, fo, fa, lc.dimple_depth, kc.slices, 1.0, boot,
                                  face_tilt=_face_tilt,
                                  inner_label=_label_sym, homing_bump=_is_homing,
+                                 top_legend=legends[j][i],
                                  support_angle=_row_supports[j][i]["angle"],
                                  support_direction=_row_supports[j][i]["direction"])
 
@@ -2331,6 +2536,7 @@ def _build_hand_solids(
         parts = build_keycap(kc, sc, fo, fa, 0.0, kc.slices, 1.0, boot,
                              face_tilt=_thumb_face,
                              inner_label=_thumb_label, homing_bump=_is_homing_thumb,
+                             top_legend=thumbs[idx],
                              support_angle=_thumb_supports[idx]["angle"],
                              support_direction=_thumb_supports[idx]["direction"])
         dx = base_x + idx * step_x
@@ -2351,6 +2557,7 @@ def _build_hand_solids(
             parts = build_keycap(kc, sc, fo, fa, lc.dimple_depth, kc.slices, 1.0, boot,
                                  face_tilt=_key_face_tilt[0][i],
                                  inner_label="F"+_LABELS_MATRIX[0][i][1:],
+                                 top_legend=fn_legends[i],
                                  support_angle=_row_supports[0][i]["angle"],
                                  support_direction=_row_supports[0][i]["direction"])
             fn_dy = lc.unit
@@ -2426,6 +2633,7 @@ def build_test_keycap(kc: KeycapConfig = KC, sc: StemConfig = SC,
         unit=1.0,
         boot=(lc.boot_keycap, lc.boot_stem),
         face_tilt=lc.face_tilt,
+        top_legend=TOP_LEGEND_TEST,
     )
     min_z = min(s.BoundingBox().zmin for s in solids)
     if min_z < -0.001:
@@ -2536,7 +2744,14 @@ elif __name__ == "__main__":
     parser.add_argument("--output", default=None, help="Output file (STEP/STL)")
     parser.add_argument("--slices", type=int, default=None,
                         help="Slice count override")
+    legend_options = parser.add_mutually_exclusive_group()
+    legend_options.add_argument("--legends", dest="legends", action="store_true",
+                                help="Enable top engraving")
+    legend_options.add_argument("--no-legends", dest="legends", action="store_false",
+                                help="Disable top engraving (keep inner labels and homing bumps)")
+    parser.set_defaults(legends=TOP_LEGEND_ENABLED)
     args = parser.parse_args()
+    TOP_LEGEND_ENABLED = args.legends
 
 
     preset = _QUALITY_PRESETS.get(args.quality, _QUALITY_PRESETS["production"])
