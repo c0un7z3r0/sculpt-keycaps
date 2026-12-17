@@ -1,5 +1,5 @@
 # =============================================================================
-# Sculpt - Parametric Keycap Generator by Ergohaven
+# Sculpt v4.0 - Parametric Keycap Generator by Ergohaven
 # =============================================================================
 
 import math
@@ -64,64 +64,155 @@ LAYOUT_COLUMNS = 7                       # Matrix column count.
 LAYOUT_ROWS = 5                          # Matrix row count.
 
 
-# Left-hand tilt matrix: rows are A, B, C, D and T (matrix thumbs);
+# Left-hand tilt matrix: rows are A, B, C, D and E (bottom matrix row);
 # cells within each row represent keys from left to right.
 # Each (pitch, yaw) pair sets longitudinal and lateral tilt in degrees.
-# KEY_FACE_TILT is added to pitch; set KEY_HEIGHT to zero to disable a key.
+# KEY_FACE_TILT is added to pitch; use layout masks to disable keys.
 # The right half is mirrored automatically.
-KEY_ANGLES: List[List[Tuple[float, float]]] = [
-    # A
-    [(  9.0,   5.5), (  9.0,   6.5), (  9.0,   2.5), (  9.0,  -2.5), (  9.0,  -7.5), (  9.0,  -7.5), (  0.0,   0.0)],
-    # B
-    [(  6.0,   6.0), (  6.0,   7.0), (  6.0,   2.5), (  6.0,  -2.5), (  6.0,  -7.5), (  6.0,  -7.5), (  0.0,   0.0)],
-    # C
-    [( -3.0,   6.0), ( -3.0,   7.0), ( -3.0,   2.5), ( -3.0,  -2.5), ( -3.0,  -7.5), ( -3.0,  -7.5), (  0.0,   0.0)],
-    # D
-    [( -9.0,   5.5), ( -9.0,   7.0), ( -9.0,   2.5), ( -9.0,  -2.5), ( -9.0,  -7.5), ( -9.0,  -7.5), (  0.0,   0.0)],
-    # T
-    [(  0.0,   0.0), (  0.0,   0.0), ( -8.0,   2.5), ( -8.0,  -2.5), (  0.0,   0.0), (  0.0,   0.0), (  0.0,   0.0)],
+KEY_ANGLES = [
+    [( 9.0, 5.5), ( 9.0, 6.5), ( 9.0, 2.5), ( 9.0, -2.5), ( 9.0, -7.5), ( 9.0, -7.5), ( 9.0, -7.5)],  # A
+    [( 6.0, 6.0), ( 6.0, 7.0), ( 6.0, 2.5), ( 6.0, -2.5), ( 6.0, -7.5), ( 6.0, -7.5), ( 6.0, -7.5)],  # B
+    [(-3.0, 6.0), (-3.0, 7.0), (-3.0, 2.5), (-3.0, -2.5), (-3.0, -7.5), (-3.0, -7.5), (-3.0, -7.5)],  # C
+    [(-9.0, 5.5), (-9.0, 7.0), (-9.0, 2.5), (-9.0, -2.5), (-9.0, -7.5), (-9.0, -7.5), (-9.0, -7.5)],  # D
+    [(-8.0, 5.5), (-8.0, 7.0), (-8.0, 2.5), (-8.0, -2.5), (-8.0, -7.5), (-8.0, -7.5), (-8.0, -7.5)],  # E
 ]
 
-
-# Additional local top-surface tilt per key.
-KEY_FACE_TILT: List[List[float]] = [
-    # A
-    [  4.0,   4.0,   4.0,   4.0,   4.0,   4.0,   0.0],
-    # B
-    [  2.0,   2.0,   2.0,   2.0,   2.0,   2.0,   0.0],
-    # C
-    [  0.0,   0.0,   0.0,   0.0,   0.0,   0.0,   0.0],
-    # D
-    [ -4.0,  -4.0,  -4.0,  -4.0,  -4.0,  -4.0,   0.0],
-    # T
-    [  0.0,   0.0,  -4.0,  -4.0,   0.0,   0.0,   0.0],
+KEY_FACE_TILT = [
+    [ 4.0,  4.0,  4.0,  4.0,  4.0,  4.0,  4.0],  # A
+    [ 2.0,  2.0,  2.0,  2.0,  2.0,  2.0,  2.0],  # B
+    [ 0.0,  0.0,  0.0,  0.0,  0.0,  0.0,  0.0],  # C
+    [-4.0, -4.0, -4.0, -4.0, -4.0, -4.0, -4.0],  # D
+    [-4.0, -4.0, -4.0, -4.0, -4.0, -4.0, -4.0],  # E
 ]
 
-
-# Explicit per-key heights in mm. Use None to keep sweep-derived height. 0 = disabled.
-KEY_HEIGHT: List[List[Optional[float]]] = [
-    # A
-    [ 13.0,  11.0,   9.0,   9.0,  11.0,  13.0,   0.0],
-    # B
-    [ 10.4,   7.9,   5.9,   5.7,   7.9,  10.4,   0.0],
-    # C
-    [  9.8,   7.3,   5.0,   5.0,   6.8,   9.3,   0.0],
-    # D
-    [ 12.0,  10.0,   8.0,   8.0,   9.5,  11.8,   0.0],
-    # T
-    [  0.0,   0.0,  11.0,  11.0,   0.0,   0.0,   0.0],
+KEY_HEIGHT = [
+    [13.0, 11.0,  9.0,  9.0, 11.0, 13.0, 15.0],  # A
+    [10.4,  7.9,  5.9,  5.7,  7.9, 10.4, 12.9],  # B
+    [ 9.8,  7.3,  5.0,  5.0,  6.8,  9.3, 11.8],  # C
+    [12.0, 10.0,  8.0,  8.0,  9.5, 11.8, 14.1],  # D
+    [15.0, 13.0, 11.0, 11.0, 12.5, 14.8, 17.1],  # E
 ]
 
+# Thumb geometry: inner to outer on both hands.
+THUMB_HEIGHTS   = (     7.5,        9.0,       10.5,       12.0,       13.5    )
+THUMB_SWEEP     = [ (8.0, 4.0), (8.0, 5.0), (8.0, 6.0), (8.0, 7.0), (8.0, 8.0) ]
+THUMB_FACE_TILT = [     2.0,        2.0,        2.0,        2.0,        2.0    ]
+THUMB_DIMPLE_DEPTH = 0.0
 
-# Keycap tuning parameters.
-THUMB_HEIGHTS   = (     9.0    ,     10.5    ,     12.0    ,      0.0    )      # Thumb key heights in mm.
-THUMB_FACE_TILT = [     2.0    ,      2.0    ,      2.0    ,      0.0    ]      # Extra local thumb face tilt in degrees.
-THUMB_SWEEP     = [  (8, 5.0)  ,   (8, 6.0)  ,   (8, 7.0)  ,   (0, 0.0)  ]      # Thumb sweep angles as (pitch, yaw).
+# Fn geometry: left-hand physical order; mirrored for right.
+FN_HEIGHTS   = (     15.6,        14.1,        12.1,        12.3,         14.1,         15.6,         17.1    )
+FN_ANGLES    = [ (12.0, 5.0), (12.0, 6.0), (12.0, 2.5), (12.0, -2.5), (12.0, -7.5), (12.0, -7.5), (12.0, -7.5)]
+FN_FACE_TILT = [      6.0,         6.0,         6.0,         6.0,          6.0,          6.0,          6.0    ]
+FN_DIMPLE_DEPTH = 1.2
 
-
+# All profile masks and legends use physical left-to-right order.
+LAYOUT_PROFILE = "original"
+LAYOUT_PROFILES = {
+    'original': {
+        'left': [
+            [1, 1, 1, 1, 1, 1, 0],  # A
+            [1, 1, 1, 1, 1, 1, 0],  # B
+            [1, 1, 1, 1, 1, 1, 0],  # C
+            [1, 1, 1, 1, 1, 1, 0],  # D
+            [0, 0, 1, 1, 0, 0, 0],  # E
+        ],
+        'right': [
+            [0, 1, 1, 1, 1, 1, 1],  # A
+            [0, 1, 1, 1, 1, 1, 1],  # B
+            [0, 1, 1, 1, 1, 1, 1],  # C
+            [0, 1, 1, 1, 1, 1, 1],  # D
+            [0, 0, 0, 1, 1, 0, 0],  # E
+        ],
+        'thumb_left': [0, 1, 1, 1, 0],
+        'thumb_right': [0, 1, 1, 1, 0],
+        'fn_left': [0, 0, 0, 0, 0, 0, 0],
+        'fn_right': [0, 0, 0, 0, 0, 0, 0],
+    },
+    'custom': {
+        'left': [
+            [1, 1, 1, 1, 1, 1, 1],  # A
+            [1, 1, 1, 1, 1, 1, 1],  # B
+            [1, 1, 1, 1, 1, 1, 1],  # C
+            [1, 1, 1, 1, 1, 1, 1],  # D
+            [1, 1, 1, 1, 1, 1, 1],  # E
+        ],
+        'right': [
+            [1, 1, 1, 1, 1, 1, 1],  # A
+            [1, 1, 1, 1, 1, 1, 1],  # B
+            [1, 1, 1, 1, 1, 1, 1],  # C
+            [1, 1, 1, 1, 1, 1, 1],  # D
+            [1, 1, 1, 1, 1, 1, 1],  # E
+        ],
+        'thumb_left': [1, 1, 1, 1, 1],
+        'thumb_right': [1, 1, 1, 1, 1],
+        'fn_left': [1, 1, 1, 1, 1, 1, 1],
+        'fn_right': [1, 1, 1, 1, 1, 1, 1],
+    },
+    'sofle': {
+        'left': [
+            [1, 1, 1, 1, 1, 1, 0],  # A
+            [1, 1, 1, 1, 1, 1, 0],  # B
+            [1, 1, 1, 1, 1, 1, 0],  # C
+            [1, 1, 1, 1, 1, 1, 0],  # D
+            [0, 0, 1, 1, 1, 0, 0],  # E
+        ],
+        'right': [
+            [0, 1, 1, 1, 1, 1, 1],  # A
+            [0, 1, 1, 1, 1, 1, 1],  # B
+            [0, 1, 1, 1, 1, 1, 1],  # C
+            [0, 1, 1, 1, 1, 1, 1],  # D
+            [0, 0, 1, 1, 1, 0, 0],  # E
+        ],
+        'thumb_left': [0, 0, 1, 1, 0],
+        'thumb_right': [0, 1, 1, 0, 0],
+        'fn_left': [0, 0, 0, 0, 0, 0, 0],
+        'fn_right': [0, 0, 0, 0, 0, 0, 0],
+    },
+    'lily58': {
+        'left': [
+            [1, 1, 1, 1, 1, 1, 0],  # A
+            [1, 1, 1, 1, 1, 1, 0],  # B
+            [1, 1, 1, 1, 1, 1, 0],  # C
+            [1, 1, 1, 1, 1, 1, 1],  # D
+            [0, 0, 1, 1, 0, 0, 0],  # E
+        ],
+        'right': [
+            [0, 1, 1, 1, 1, 1, 1],  # A
+            [0, 1, 1, 1, 1, 1, 1],  # B
+            [0, 1, 1, 1, 1, 1, 1],  # C
+            [1, 1, 1, 1, 1, 1, 1],  # D
+            [0, 0, 0, 1, 1, 0, 0],  # E
+        ],
+        'thumb_left': [0, 0, 1, 1, 0],
+        'thumb_right': [0, 1, 1, 0, 0],
+        'fn_left': [0, 0, 0, 0, 0, 0, 0],
+        'fn_right': [0, 0, 0, 0, 0, 0, 0],
+    },
+    'k03': {
+        'left': [
+            [1, 1, 1, 1, 1, 1, 0],  # A
+            [1, 1, 1, 1, 1, 1, 0],  # B
+            [1, 1, 1, 1, 1, 1, 0],  # C
+            [1, 1, 1, 1, 1, 1, 1],  # D
+            [0, 0, 1, 1, 0, 0, 0],  # E
+        ],
+        'right': [
+            [0, 1, 1, 1, 1, 1, 1],  # A
+            [0, 1, 1, 1, 1, 1, 1],  # B
+            [0, 1, 1, 1, 1, 1, 1],  # C
+            [1, 1, 1, 1, 1, 1, 1],  # D
+            [0, 0, 0, 1, 1, 0, 0],  # E
+        ],
+        'thumb_left': [0, 1, 1, 1, 0],
+        'thumb_right': [0, 1, 1, 1, 0],
+        'fn_left': [0, 0, 0, 0, 0, 0, 0],
+        'fn_right': [0, 0, 0, 0, 0, 0, 0],
+    },
+}
+HOMING_KEYS = {"LC5", "RC3", "LT3", "RT3"}
 
 # Top engraving. Right matrix is in physical left-to-right order.
-# Thumb arrays follow THUMB_HEIGHTS index order (inner to outer).
+# Thumb legends are in physical left-to-right order.
 TOP_LEGEND_ENABLED = True  # Default; override with --legends / --no-legends
 TOP_LEGEND_FONT = "JetBrainsMono Nerd Font Propo"
 TOP_LEGEND_FONT_KIND = "bold"
@@ -162,32 +253,115 @@ PGDN = "\uf103"
 LOWER = "\udb83\ude4c"
 RAISE = "\udb83\ude4d"
 # Usage examples:
-TOP_LEGEND_TEST = f"{BACKSPACE}\nF12"
-# TOP_LEGEND_TEST = f"{ENTER} {SPACE}"
+TOP_LEGEND_TEST = f"{SHIFT} {CAPS}"
 # Legend matrices are in physical left-to-right order.
-# Include disabled keys as empty strings.
+# Disabled positions may retain legends; only active keys are generated.
 # Left half:  disabled column on the right.
 # Right half: disabled column on the left.
 # Do not mirror legend matrices automatically.
 # Homing bumps: F, J, Lower, Raise.
-KEY_LEGENDS_LEFT = [
-    ["` ~ Ё",            "1 !\nF1", "2 @\nF2", "3 #\nF3", "4 $\nF4", "5 %\nF5", ""],
-    ["Esc",              "Q Й",     "W Ц",     "E У",     "R К",     "T Е",     ""],
-    [f"{TAB}",           "A Ф",     "S Ы",     "D В",     "F А",     "G П",     ""], # This row, 5th column - homing bump
-    [f"{SHIFT}\n{CAPS}", "Z Я",     "X Ч",     "C С",     "V М",     "B И",     ""],
-    ["",                 "",        f"{CTRL}", f"{CMD}",  "",        "",        ""],
-]
-KEY_LEGENDS_RIGHT = [
-    ["", "6 ^\nF6", "7 &\nF7", "8 *\nF8",         "9 (\nF9",         "0 )\nF10",  "- _\nF11",        ],
-    ["", "Y Н",     "U Г",     "I Ш\nIns",        "O Щ",             "P З\nPrSc", f"{BACKSPACE}\nF12"],
-    ["", "H Р",     "J О",     "K Л",             "L Д",             "; : Ж",     "\" \' Э",         ], # This row, 3rd column - homing bump
-    ["", "N Т",     "M Ь",     f"{UP}\n{PGUP}",   ", < Б",           ". > Ю",     "/ ? . ,\n\\ |",   ],
-    ["", "",        "",        f"{DOWN}\n{PGDN}", f"{RIGHT}\n{END}", "",          "",                ],
-]
-THUMB_LEGENDS_LEFT = ["", f"{ALT}", f"] }} Ъ\n{LOWER}", f"{SPACE}"] # 3rd is homing bump
-THUMB_LEGENDS_RIGHT = [f"{ENTER}", f"[ {{ Х\n{RAISE}", f"{LEFT}\n{HOME}", ""] # 2nd is homing bump
-FN_LEGENDS_LEFT = [""] * 7
-FN_LEGENDS_RIGHT = [""] * 7
+LEGEND_PROFILES = {
+    "original": {
+        "left": [
+            ["` ~ Ё",           "1 !\nF1", "2 @\nF2", "3 #\nF3", "4 $\nF4", "5 %\nF5", ""], # A
+            ["Esc",             "Q Й",     "W Ц",     "E У",     "R К",     "T Е",     ""], # B
+            [f"{TAB}",          "A Ф",     "S Ы",     "D В",     "F А",     "G П",     ""], # C
+            [f"{SHIFT} {CAPS}", "Z Я",     "X Ч",     "C С",     "V М",     "B И",     ""], # D
+            ["",                "",        f"{CTRL}", f"{CMD}",  "",        "",        ""], # E
+        ],
+        "right": [
+            ["", "6 ^\nF6", "7 &\nF7", "8 *\nF8",         "9 (\nF9",         "0 )\nF10",  "- _\nF11",        ], # A
+            ["", "Y Н",     "U Г",     "I Ш\nIns",        "O Щ",             "P З\nPrSc", f"{BACKSPACE}\nF12"], # B
+            ["", "H Р",     "J О",     "K Л",             "L Д",             "; : Ж",     "\" \' Э",         ], # C
+            ["", "N Т",     "M Ь",     f"{UP}\n{PGUP}",   ", < Б",           ". > Ю",     "/ ? . ,\n\\ |",   ], # D
+            ["", "",        "",        f"{DOWN}\n{PGDN}", f"{RIGHT}\n{END}", "",          "",                ], # E
+        ],
+        "thumb_left": ["", f"{ALT}", f"] }} Ъ\n{LOWER}", f"{SPACE}", ""],
+        "thumb_right": ["", f"{ENTER}", f"[ {{ Х\n{RAISE}", f"{LEFT}\n{HOME}", ""],
+        "fn_left": ["", "", "", "", "", "", ""],
+        "fn_right": ["", "", "", "", "", "", ""],
+    },
+    "custom": {
+        "left": [
+            ["` ~ Ё",           "1 !\nF1", "2 @\nF2", "3 #\nF3", "4 $\nF4", "5 %\nF5", ""], # A
+            ["Esc",             "Q Й",     "W Ц",     "E У",     "R К",     "T Е",     ""], # B
+            [f"{TAB}",          "A Ф",     "S Ы",     "D В",     "F А",     "G П",     ""], # C
+            [f"{SHIFT} {CAPS}", "Z Я",     "X Ч",     "C С",     "V М",     "B И",     ""], # D
+            ["",                "",        f"{CTRL}", f"{CMD}",  "",        "",        ""], # E
+        ],
+        "right": [
+            ["", "6 ^\nF6", "7 &\nF7", "8 *\nF8",         "9 (\nF9",         "0 )\nF10",  "- _\nF11",        ], # A
+            ["", "Y Н",     "U Г",     "I Ш\nIns",        "O Щ",             "P З\nPrSc", f"{BACKSPACE}\nF12"], # B
+            ["", "H Р",     "J О",     "K Л",             "L Д",             "; : Ж",     "\" \' Э",         ], # C
+            ["", "N Т",     "M Ь",     f"{UP}\n{PGUP}",   ", < Б",           ". > Ю",     "/ ? . ,\n\\ |",   ], # D
+            ["", "",        "",        f"{DOWN}\n{PGDN}", f"{RIGHT}\n{END}", "",          "",                ], # E
+        ],
+        "thumb_left": ["", f"{ALT}", f"] }} Ъ\n{LOWER}", f"{SPACE}", ""],
+        "thumb_right": ["", f"{ENTER}", f"[ {{ Х\n{RAISE}", f"{LEFT}\n{HOME}", ""],
+        "fn_left": ["F1", "F2", "F3", "F4", "F5", "F6", ""],
+        "fn_right": ["", "F7", "F8", "F9", "F10", "F11", "F12"],
+    },
+    "sofle": {
+        "left": [
+            ["` ~ Ё",           "1 !\nF1", "2 @\nF2", "3 #\nF3", "4 $\nF4", "5 %\nF5", ""], # A
+            ["Esc",             "Q Й",     "W Ц",     "E У",     "R К",     "T Е",     ""], # B
+            [f"{TAB}",          "A Ф",     "S Ы",     "D В",     "F А",     "G П",     ""], # C
+            [f"{SHIFT} {CAPS}", "Z Я",     "X Ч",     "C С",     "V М",     "B И",     ""], # D
+            ["",                 "",       f"{CTRL}", f"{CMD}",  f"{ALT}",  "",        ""], # E
+        ],
+        "right": [
+            ["", "6 ^\nF6", "7 &\nF7",         "8 *\nF8",         "9 (\nF9",         "0 )\nF10",  "- _\nF11",        ], # A
+            ["", "Y Н",     "U Г",             "I Ш\nIns",        "O Щ",             "P З\nPrSc", f"{BACKSPACE}\nF12"], # B
+            ["", "H Р",     "J О",             "K Л",             "L Д",             "; : Ж",     "\" \' Э",         ], # C
+            ["", "N Т",     "M Ь",             f"{UP}\n{PGUP}",   ", < Б",           ". > Ю",     "/ ? . ,\n\\ |",   ], # D
+            ["", "",        f"{LEFT}\n{HOME}", f"{DOWN}\n{PGDN}", f"{RIGHT}\n{END}", "",          "",                ], # E
+        ],
+        "thumb_left": ["", "", f"] }} Ъ\n{LOWER}", f"{SPACE}", ""],
+        "thumb_right": ["", f"{ENTER}", f"[ {{ Х\n{RAISE}", "", ""],
+        "fn_left": ["", "", "", "", "", "", ""],
+        "fn_right": ["", "", "", "", "", "", ""],
+    },
+    "lily58": {
+        "left": [
+            ["` ~ Ё",           "1 !\nF1", "2 @\nF2", "3 #\nF3", "4 $\nF4", "5 %\nF5", ""                ], # A
+            ["Esc",             "Q Й",     "W Ц",     "E У",     "R К",     "T Е",     ""                ], # B
+            [f"{TAB}",          "A Ф",     "S Ы",     "D В",     "F А",     "G П",     ""                ], # C
+            [f"{SHIFT} {CAPS}", "Z Я",     "X Ч",     "C С",     "V М",     "B И",     f"] }} Ъ\n{LOWER}"], # D
+            ["",                "",        f"{CTRL}", f"{CMD}",  "",        "",        ""                ], # E
+        ],
+        "right": [
+            ["",                 "6 ^\nF6", "7 &\nF7",         "8 *\nF8",         "9 (\nF9",         "0 )\nF10",  "- _\nF11",        ], # A
+            ["",                 "Y Н",     "U Г",             "I Ш\nIns",        "O Щ",             "P З\nPrSc", f"{BACKSPACE}\nF12"], # B
+            ["",                 "H Р",     "J О",             "K Л",             "L Д",             "; : Ж",     "\" \' Э",         ], # C
+            [f"[ {{ Х\n{RAISE}", "N Т",     "M Ь",             f"{UP}\n{PGUP}",   ", < Б",           ". > Ю",     "/ ? . ,\n\\ |",   ], # D
+            ["",                 "",        "",                f"{DOWN}\n{PGDN}", f"{RIGHT}\n{END}", "",          "",                ], # E
+        ],
+        "thumb_left": ["", "", f"{ALT}", f"{SPACE}", ""],
+        "thumb_right": ["", f"{ENTER}", f"{LEFT}\n{HOME}", "", ""],
+        "fn_left": ["", "", "", "", "", "", ""],
+        "fn_right": ["", "", "", "", "", "", ""],
+    },
+    "k03": {
+        "left": [
+            ["` ~ Ё",           "1 !\nF1", "2 @\nF2", "3 #\nF3", "4 $\nF4", "5 %\nF5", ""      ], # A
+            ["Esc",             "Q Й",     "W Ц",     "E У",     "R К",     "T Е",     ""      ], # B
+            [f"{TAB}",          "A Ф",     "S Ы",     "D В",     "F А",     "G П",     ""      ], # C
+            [f"{SHIFT} {CAPS}", "Z Я",     "X Ч",     "C С",     "V М",     "B И",     "] }} Ъ"], # D
+            ["",                "",        f"{CTRL}", f"{CMD}",  "",        "",        ""      ], # E
+        ],
+        "right": [
+            ["",       "6 ^\nF6", "7 &\nF7", "8 *\nF8",         "9 (\nF9",         "0 )\nF10",  "- _\nF11",        ], # A
+            ["",       "Y Н",     "U Г",     "I Ш\nIns",        "O Щ",             "P З\nPrSc", f"{BACKSPACE}\nF12"], # B
+            ["",       "H Р",     "J О",     "K Л",             "L Д",             "; : Ж",     "\" \' Э",         ], # C
+            ["[ {{ Х", "N Т",     "M Ь",     f"{UP}\n{PGUP}",   ", < Б",           ". > Ю",     "/ ? . ,\n\\ |",   ], # D
+            ["",       "",        "",        f"{DOWN}\n{PGDN}", f"{RIGHT}\n{END}", "",          "",                ], # E
+        ],
+        "thumb_left": ["", f"{ALT}", f"{LOWER}", f"{SPACE}", ""],
+        "thumb_right": ["", f"{ENTER}", f"{RAISE}", f"{LEFT}\n{HOME}", ""],
+        "fn_left": ["", "", "", "", "", "", ""],
+        "fn_right": ["", "", "", "", "", "", ""],
+    },
+}
 
 # Build mode: single / left / right / both.
 MODE = "left"
@@ -250,7 +424,7 @@ class LayoutConfig:
 
     max_height: float = 7.0
     min_height: float = 4.0
-    thumb_heights: Tuple[float, float, float, float] = THUMB_HEIGHTS
+    thumb_heights: Tuple[float, ...] = THUMB_HEIGHTS
     symbol_depth: float = SYMBOL_DEPTH
     columns: int = LAYOUT_COLUMNS
     rows: int = LAYOUT_ROWS
@@ -300,6 +474,7 @@ SUPPORT_TARGET_TILT = 25.0
 SUPPORT_ROW_SPREAD_LIMIT = 5.0
 SUPPORT_ROW_PRINT_SIGNS: Tuple[int, ...] = (1, 1, 1, -1, -1)
 SUPPORT_THUMB_PRINT_SIGN = 1
+SUPPORT_FN_PRINT_SIGN = 1
 SUPPORT_ANGLE_REPORT = {}
 
 
@@ -336,15 +511,15 @@ def _required_support_angle(pitch, yaw, face_tilt, print_sign, roll=0.0):
     raise ValueError("Target inclination requires a support angle outside the supported +/-80-degree range")
 
 
-def _support_group(angles, tilts, heights, print_sign):
-    if not (len(angles) == len(tilts) == len(heights)):
-        raise ValueError("Support group angle, tilt and height counts must match")
+def _support_group(angles, tilts, active, print_sign):
+    if not (len(angles) == len(tilts) == len(active)):
+        raise ValueError("Support group angle, tilt and mask counts must match")
     limit = float(SUPPORT_ROW_SPREAD_LIMIT)
     if not math.isfinite(limit) or limit < 0.0:
         raise ValueError("Support row spread limit must be finite and nonnegative")
     required = {}
-    for i, (pair, tilt, height) in enumerate(zip(angles, tilts, heights)):
-        if height is not None and height > 0.0:
+    for i, (pair, tilt, enabled) in enumerate(zip(angles, tilts, active)):
+        if enabled:
             required[i] = _required_support_angle(pair[0], pair[1], tilt, print_sign)
     plans: List[Optional[dict]] = [None]*len(angles)
     if not required:
@@ -1677,6 +1852,12 @@ def _make_inner_label_solid(symbol: str, kb_h: float,
                          font="Arial"))
 
 
+        # Fit longer coordinate IDs to the available inner wall width.
+        bb = txt.val().BoundingBox() if len(txt.solids().vals()) == 1 else cq.Compound.makeCompound(txt.solids().vals()).BoundingBox()
+        if bb.xlen > LEGEND_FIT_WIDTH:
+            eff_font *= LEGEND_FIT_WIDTH / bb.xlen
+            txt = cq.Workplane("XZ").text(symbol, eff_font, extrude_h,
+                                          halign="center", valign="center", font=symbol_font)
         t_mirror = gp_GTrsf()
         t_mirror.SetVectorialPart(gp_Mat(1, 0, 0, 0, -1, 0, 0, 0, 1))
         mirrored: List[cq.Solid] = []
@@ -1778,8 +1959,12 @@ def _cut_wide_support_notches(wedge: cq.Workplane,
     if width <= 0.0 or height <= 0.0:
         raise ValueError("Support notch dimensions must be positive")
     center_x = inner_width * 0.5 - width * 0.5 - margin
+    # Shallow wedges (e.g. high-pitch Fn keys) cannot fit full-height notches.
+    # Preserve the existing dimensions wherever possible; omit only when
+    # there is insufficient material for a safe pair of cuts.
     if center_x <= width * 0.5 or support_height <= height:
-        raise ValueError("Support is too small for two separate bottom notches")
+        _runtime_note("[support] Bottom notches omitted: insufficient wedge dimensions")
+        return wedge
 
     depth = 2.0 * (half_depth - inner_depth * 0.5 + 0.1)
     if depth <= 0.0:
@@ -2374,196 +2559,134 @@ def _validate_k4_matrix(matrix, lc, name):
         raise ValueError(f"{name} must be a {lc.rows} x {lc.columns} template")
 
 
-def _k4_label_tables(design, lc, template_height, is_right):
-    rows, cols = len(design[0]), len(design)
-    active = [[(template_height[j][i] if template_height[j][i] is not None
-                else design[i][j][1]) > 0 for i in range(cols)] for j in range(rows)]
-    matrix_thumbs = sum(sum(row) for row in active[4:])
-    thumb_indices = [i for i,h in enumerate(lc.thumb_heights) if h is not None and h>0]
-    count = len(thumb_indices)
-    total_thumbs = 2*(matrix_thumbs+count)
-    labels = []
-    thumb_number = total_thumbs-matrix_thumbs if is_right else 0
-    for j,row in enumerate(active):
-        hand_row = list(reversed(row)) if is_right else row
-        number = sum(row) if is_right else 0
-        output = []
-        for enabled in hand_row:
-            if not enabled:
-                output.append("")
-            elif j<4:
-                number += 1
-                output.append(f"{chr(65+j)}{number}")
-            else:
-                thumb_number += 1
-                output.append(f"T{thumb_number}")
-        labels.append(output)
-    thumbs = [""]*len(lc.thumb_heights)
-    for order,index in enumerate(thumb_indices):
-        number = matrix_thumbs+count+1+order if is_right else matrix_thumbs+count-order
-        thumbs[index] = f"T{number}"
-    return labels, thumbs
+def key_id(is_right, row, col):
+    return f"{'R' if is_right else 'L'}{row}{col + 1}"
+
+
+def _validate_mask(mask, length, name):
+    if len(mask) != length or any(type(v) is not int or v not in (0, 1) for v in mask):
+        raise ValueError(f"{name} must contain {length} binary integers")
+
+
+def _validate_legend_vector(values, length, name):
+    if not isinstance(values, (list, tuple)) or len(values) != length or any(not isinstance(v, str) for v in values):
+        raise ValueError(f"{name}: expected {length} legend strings")
+
+
+def _validate_profiles():
+    missing = set(LAYOUT_PROFILES) - set(LEGEND_PROFILES)
+    extra = set(LEGEND_PROFILES) - set(LAYOUT_PROFILES)
+    if missing or extra:
+        raise ValueError(f"Profile names mismatch: missing legends={sorted(missing)}, missing masks={sorted(extra)}")
+    for name, legends in LEGEND_PROFILES.items():
+        if set(legends) != {"left", "right", "thumb_left", "thumb_right", "fn_left", "fn_right"}:
+            raise ValueError(f"Invalid legend profile fields: {name}")
+        for side in ("left", "right"):
+            rows = legends[side]
+            if not isinstance(rows, (list, tuple)) or len(rows) != 5:
+                raise ValueError(f"{name}/{side}: expected five legend rows")
+            for i, row in enumerate(rows):
+                _validate_legend_vector(row, 7, f"{name}/{side}/{i+1}")
+            for group, n in (("thumb", 5), ("fn", 7)):
+                key = group + "_" + side
+                _validate_legend_vector(legends[key], n, f"{name}/{key}")
+    for name, profile in LAYOUT_PROFILES.items():
+        if set(profile) != {"left", "right", "thumb_left", "thumb_right", "fn_left", "fn_right"}:
+            raise ValueError(f"Invalid profile fields: {name}")
+        for side in ("left", "right"):
+            if len(profile[side]) != 5:
+                raise ValueError(f"{name}/{side}: expected five rows")
+            for row in profile[side]:
+                _validate_mask(row, 7, name + "/" + side)
+            for group, n in (("thumb", 5), ("fn", 7)):
+                _validate_mask(profile[group + "_" + side], n, name + "/" + group + "_" + side)
+    ids = {key_id(right, row, i) for right in (False, True)
+           for row in ("FN", "A", "B", "C", "D", "E", "T")
+           for i in range(5 if row == "T" else 7)}
+    if not HOMING_KEYS <= ids:
+        raise ValueError(f"Unknown homing IDs: {HOMING_KEYS - ids}")
+
+
+def _profile_masks(name, include_fn=False):
+    _validate_profiles()
+    if name not in LAYOUT_PROFILES:
+        raise ValueError(f"Unknown layout profile: {name}")
+    profile = dict(LAYOUT_PROFILES[name])
+    if include_fn:
+        profile.update(fn_left=[1]*7, fn_right=[1]*7)
+    return profile
+
+
+def _profile_count(profile, side):
+    return sum(map(sum, profile[side])) + sum(profile["thumb_"+side]) + sum(profile["fn_"+side])
+
+
+def _list_layouts():
+    _validate_profiles()
+    print("Sculpt v4 - Available layout profiles\n")
+    print(f"{'PROFILE':20} {'LEFT':>5} {'RIGHT':>5} {'TOTAL':>5}  DEFAULT")
+    for name, profile in LAYOUT_PROFILES.items():
+        left, right = (_profile_count(profile, side) for side in ("left", "right"))
+        print(f"{name:20} {left:5} {right:5} {left+right:5}  {'*' if name == LAYOUT_PROFILE else ''}")
+    print("\n* Default layout profile (without --fn-row override)")
+
+
+def _validate_geometry(heights, angles, tilts, n, name):
+    if not len(heights) == len(angles) == len(tilts) == n:
+        raise ValueError(f"{name}: expected {n} positions")
+    for h, a, t in zip(heights, angles, tilts):
+        if h is None or not math.isfinite(h) or h <= 0:
+            raise ValueError(f"{name}: heights must be finite and positive")
+        if len(a) != 2 or not all(math.isfinite(v) for v in (*a, t)):
+            raise ValueError(f"{name}: invalid angles")
 
 
 @_trace("_build_hand_solids")
-def _build_hand_solids(
-    design: list,
-    lc: LayoutConfig,
-    kc: KeycapConfig,
-    sc: StemConfig,
-    is_right: bool = False,
-    include_fn: bool = False,
-    key_angles: Optional[List[List[Tuple[float, float]]]] = None,
-    key_height: Optional[List[List[Optional[float]]]] = None,
-    key_face_tilt: Optional[List[List[float]]] = None,
-    thumb_sweep: Optional[List[Tuple[float, float]]] = None,
-    thumb_face_tilt: Optional[List[float]] = None,
-) -> List[cq.Solid]:
-
-
+def _build_hand_solids(lc, kc, sc, is_right, profile, legend_profile, key_angles, key_height,
+                       key_face_tilt, thumb_sweep, thumb_face_tilt):
+    side = "right" if is_right else "left"
     boot = (lc.boot_keycap, lc.boot_stem)
-    if len(SUPPORT_ROW_PRINT_SIGNS) != lc.rows:
-        raise ValueError("Support settings must match the K4 matrix row count")
-    all_solids: List[cq.Solid] = []
-    n_cols = len(design)
-    n_rows = len(design[0]) if n_cols > 0 else 0
+    all_solids = []
 
-    _key_angles = key_angles if key_angles is not None else [[(0.0, 0.0)] * n_cols for _ in range(n_rows)]
-    _key_height = key_height if key_height is not None else [[None] * n_cols for _ in range(n_rows)]
-    _key_face_tilt = key_face_tilt if key_face_tilt is not None else [[lc.face_tilt] * n_cols for _ in range(n_rows)]
-    _thumb_sweep = thumb_sweep if thumb_sweep is not None else [(0.0, 0.0)] * 4
-    _thumb_face_tilt = thumb_face_tilt if thumb_face_tilt is not None else [lc.face_tilt] * 4
+    def physical(values, angular=False):
+        if not is_right:
+            return list(values)
+        return [(p, -y) for p, y in reversed(values)] if angular else list(reversed(values))
 
-    _label_template = _key_height
-    if is_right:
-
-
-        _key_height = [list(reversed(row)) for row in _key_height]
-        _key_angles = [[(pitch, -yaw) for pitch, yaw in reversed(row)] for row in _key_angles]
-        _key_face_tilt = [list(reversed(row)) for row in _key_face_tilt]
-        _thumb_sweep = [(pitch, -yaw) for pitch, yaw in _thumb_sweep]
-
-
-    _LABELS_MATRIX, _THUMB_LABELS = _k4_label_tables(
-        design, lc, _label_template, is_right)
-
-    legends = KEY_LEGENDS_RIGHT if is_right else KEY_LEGENDS_LEFT
-    thumbs = THUMB_LEGENDS_RIGHT if is_right else THUMB_LEGENDS_LEFT[::-1] # Reverse right thumbs array
-    fn_legends = FN_LEGENDS_RIGHT if is_right else FN_LEGENDS_LEFT
-    _validate_k4_matrix(legends, lc, "top legends")
-    if len(thumbs) != 4 or len(fn_legends) != n_cols:
-        raise ValueError("Invalid thumb or Fn legend count")
-    _row_supports = []
-    for j in range(n_rows):
-        heights = [(_key_height[j][i] if _key_height[j][i] is not None
-                    else design[i][j][1]) for i in range(n_cols)]
-        plans = _support_group(_key_angles[j], _key_face_tilt[j], heights,
-                               SUPPORT_ROW_PRINT_SIGNS[j])
-        _row_supports.append(plans)
+    def group(row, heights, angles, tilts, mask, legends, sign, dimple, y, x0=0, clamp=False):
+        plans = _support_group(angles, tilts, mask, sign)
         for i, plan in enumerate(plans):
-            if plan is not None:
-                SUPPORT_ANGLE_REPORT[_LABELS_MATRIX[j][i]] = dict(plan)
-    _thumb_angles = [(_thumb_sweep[i] if i < len(_thumb_sweep) else (0.0, 0.0)) for i in range(4)]
-    _thumb_tilts = [(_thumb_face_tilt[i] if i < len(_thumb_face_tilt) else lc.face_tilt) for i in range(4)]
-    _thumb_heights = [(lc.thumb_heights[i] if i < len(lc.thumb_heights) else lc.thumb_height) for i in range(4)]
-    _thumb_supports = _support_group(_thumb_angles, _thumb_tilts, _thumb_heights,
-                                     SUPPORT_THUMB_PRINT_SIGN)
-    for i, plan in enumerate(_thumb_supports):
-        if plan is not None:
-            SUPPORT_ANGLE_REPORT[_THUMB_LABELS[i]] = dict(plan)
-
-    for i in range(n_cols):
-        for j in range(n_rows):
-            _ang_data, height = design[i][j]
-
-            _kh = _key_height[j][i] if (j < len(_key_height) and i < len(_key_height[j])) else None
-            raw_h = _kh if _kh is not None else height
-            if raw_h is None or raw_h <= 0:
+            if plan is None:
                 continue
+            ident = key_id(is_right, row, i)
+            SUPPORT_ANGLE_REPORT[ident] = dict(plan)
+            h = max(heights[i], lc.boot_keycap + 2.0) if clamp else heights[i]
+            pitch, yaw = angles[i]
+            _runtime_note(f"[Ergohaven] Building {ident}: H={h:g}, pitch={pitch:g}, yaw={yaw:g}, face_tilt={tilts[i]:g}")
+            parts = build_keycap(kc, sc, (0, 0, h), (pitch, yaw, 0), dimple,
+                                 kc.slices, 1.0, boot, face_tilt=tilts[i],
+                                 inner_label=ident, homing_bump=ident in HOMING_KEYS,
+                                 top_legend=legends[i], support_angle=plan["angle"],
+                                 support_direction=plan["direction"])
+            all_solids.extend(translate_solid(s, (x0+i)*lc.unit, y, 0) for s in parts)
 
+    legends = legend_profile[side]
+    for j, row in enumerate("ABCDE"):
+        group(row, physical(key_height[j]), physical(key_angles[j], True),
+              physical(key_face_tilt[j]), profile[side][j], legends[j],
+              SUPPORT_ROW_PRINT_SIGNS[j], lc.dimple_depth, -j*lc.unit, clamp=True)
 
-            h = max(raw_h, lc.boot_keycap + 2.0)
-            fo = (0.0, 0.0, h)
-
-            _angles = _key_angles[j][i] if (j < len(_key_angles) and i < len(_key_angles[j])) else (0.0, 0.0)
-            pitch, yaw = _angles
-            fa = (pitch, yaw, 0.0)
-            _face_tilt = (_key_face_tilt[j][i]
-                          if j < len(_key_face_tilt) and i < len(_key_face_tilt[j])
-                          else lc.face_tilt)
-
-            _label_sym = (_LABELS_MATRIX[j][i]
-                          if j < len(_LABELS_MATRIX) and i < len(_LABELS_MATRIX[j])
-                          else "")
-
-
-            _is_homing = ((not is_right and j == 2 and i == 4)
-                          or (is_right and j == 2 and i == 2))
-            _runtime_note(f"[Ergohaven] Building {_label_sym}: H={h:g}, pitch={pitch:g}, yaw={yaw:g}, face_tilt={_face_tilt:g}")
-            parts = build_keycap(kc, sc, fo, fa, lc.dimple_depth, kc.slices, 1.0, boot,
-                                 face_tilt=_face_tilt,
-                                 inner_label=_label_sym, homing_bump=_is_homing,
-                                 top_legend=legends[j][i],
-                                 support_angle=_row_supports[j][i]["angle"],
-                                 support_direction=_row_supports[j][i]["direction"])
-
-            dx = i * lc.unit
-            dy = j * -lc.unit
-            for s in parts:
-                all_solids.append(translate_solid(s, dx, dy, 0))
-
-
-    thumb_y = -lc.unit * n_rows
-    if is_right:
-        base_x = lc.unit
-        step_x = lc.unit
-    else:
-        base_x = (n_cols - 2) * lc.unit
-        step_x = -lc.unit
-
-    for idx in range(4):
-        tp, ty = _thumb_sweep[idx] if idx < len(_thumb_sweep) else (0.0, 0.0)
-        _thumb_face = _thumb_face_tilt[idx] if idx < len(_thumb_face_tilt) else lc.face_tilt
-        thumb_h = lc.thumb_heights[idx] if idx < len(lc.thumb_heights) else lc.thumb_height
-        if thumb_h is None or thumb_h <= 0:
-            continue
-        fo = (0.0, 0.0, thumb_h)
-        fa = (tp, ty, 0.0)
-        _thumb_label = _THUMB_LABELS[idx] if idx < len(_THUMB_LABELS) else ""
-
-        _is_homing_thumb = idx == 1
-        _runtime_note(f"[Ergohaven] Building {_thumb_label}: H={thumb_h:g}, pitch={tp:g}, yaw={ty:g}, face_tilt={_thumb_face:g}")
-        parts = build_keycap(kc, sc, fo, fa, 0.0, kc.slices, 1.0, boot,
-                             face_tilt=_thumb_face,
-                             inner_label=_thumb_label, homing_bump=_is_homing_thumb,
-                             top_legend=thumbs[idx],
-                             support_angle=_thumb_supports[idx]["angle"],
-                             support_direction=_thumb_supports[idx]["direction"])
-        dx = base_x + idx * step_x
-        for s in parts:
-            all_solids.append(translate_solid(s, dx, thumb_y, 0))
-
-
-    if include_fn:
-        for i in range(n_cols):
-            _ang_data, height = design[i][0]
-            _kh_fn = _key_height[0][i] if (len(_key_height) > 0 and i < len(_key_height[0])) else None
-            h = _kh_fn if _kh_fn is not None else height
-            if h is None or h <= 0:
-                continue
-            fo = (0.0, 0.0, h)
-            _fn_angles = _key_angles[0][i] if (len(_key_angles) > 0 and i < len(_key_angles[0])) else (0.0, 0.0)
-            fa = (_fn_angles[0], _fn_angles[1], 0.0)
-            parts = build_keycap(kc, sc, fo, fa, lc.dimple_depth, kc.slices, 1.0, boot,
-                                 face_tilt=_key_face_tilt[0][i],
-                                 inner_label="F"+_LABELS_MATRIX[0][i][1:],
-                                 top_legend=fn_legends[i],
-                                 support_angle=_row_supports[0][i]["angle"],
-                                 support_direction=_row_supports[0][i]["direction"])
-            fn_dy = lc.unit
-            for s in parts:
-                all_solids.append(translate_solid(s, i * lc.unit, fn_dy, 0))
-
+    # Thumb geometry is inner-to-outer; physical positions are left-to-right.
+    th = list(lc.thumb_heights) if is_right else list(reversed(lc.thumb_heights))
+    ta = [(p, -y) for p, y in thumb_sweep] if is_right else list(reversed(thumb_sweep))
+    tt = list(thumb_face_tilt) if is_right else list(reversed(thumb_face_tilt))
+    group("T", th, ta, tt, profile["thumb_"+side],
+          legend_profile["thumb_"+side],
+          SUPPORT_THUMB_PRINT_SIGN, THUMB_DIMPLE_DEPTH, -lc.rows*lc.unit,
+          x0=0 if is_right else lc.columns-5)
+    group("FN", physical(FN_HEIGHTS), physical(FN_ANGLES, True), physical(FN_FACE_TILT),
+          profile["fn_"+side], legend_profile["fn_"+side],
+          SUPPORT_FN_PRINT_SIGN, FN_DIMPLE_DEPTH, lc.unit)
     return all_solids
 
 
@@ -2579,6 +2702,7 @@ def build_layout(
     key_face_tilt: Optional[List[List[float]]] = None,
     thumb_sweep: Optional[List[Tuple[float, float]]] = None,
     thumb_face_tilt: Optional[List[float]] = None,
+    layout_profile: Optional[str] = None,
 ) -> cq.Workplane:
 
 
@@ -2595,21 +2719,38 @@ def build_layout(
     for matrix,name in ((key_angles,"KEY_ANGLES"),(key_height,"KEY_HEIGHT"),
                          (key_face_tilt,"KEY_FACE_TILT")):
         _validate_k4_matrix(matrix, lc, name)
-    design = sweep_design(lc)
+    if (lc.rows, lc.columns) != (5, 7):
+        raise ValueError("v4 requires a 5 x 7 main matrix")
+    for j in range(5):
+        _validate_geometry(key_height[j], key_angles[j], key_face_tilt[j], 7, f"row {j}")
+    _validate_geometry(lc.thumb_heights, thumb_sweep, thumb_face_tilt, 5, "Thumb")
+    _validate_geometry(FN_HEIGHTS, FN_ANGLES, FN_FACE_TILT, 7, "Fn")
+    profile_name = LAYOUT_PROFILE if layout_profile is None else layout_profile
+    profile = _profile_masks(profile_name, include_fn)
+    legend_profile = LEGEND_PROFILES[profile_name]
+    sides = [side for bit, side in ((1, "left"), (2, "right")) if sidemask & bit]
+    if not sum(_profile_count(profile, side) for side in sides):
+        raise ValueError("No active keys in selected generation mode")
     all_solids: List[cq.Solid] = []
+    # The v3 both-hand offsets place the two inner columns at the same X.
+    # Keep original coordinates unless both inner positions are active on a row.
+    shared_inner = sidemask == 3 and (any(l[-1] and r[0] for l, r in zip(profile["left"], profile["right"]))
+        or (profile["fn_left"][-1] and profile["fn_right"][0])
+        or (profile["thumb_left"][-1] and profile["thumb_right"][0]))
+    extra = lc.unit / 2 if shared_inner else 0.0
 
     if sidemask in (1, 3):
-        left = _build_hand_solids(design, lc, kc, sc, False, include_fn,
+        left = _build_hand_solids(lc, kc, sc, False, profile, legend_profile,
                                   key_angles, key_height, key_face_tilt,
                                   thumb_sweep, thumb_face_tilt)
-        dx = -lc.unit * 3.5 if sidemask == 1 else -lc.unit * 5.5
+        dx = -lc.unit * 3.5 if sidemask == 1 else -lc.unit * 5.5 - extra
         all_solids.extend(translate_solid(s, dx, 0, 0) for s in left)
 
     if sidemask in (2, 3):
-        right = _build_hand_solids(design, lc, kc, sc, True, include_fn,
+        right = _build_hand_solids(lc, kc, sc, True, profile, legend_profile,
                                    key_angles, key_height, key_face_tilt,
                                    thumb_sweep, thumb_face_tilt)
-        dx = -lc.unit * 2.5 if sidemask == 2 else lc.unit * 0.5
+        dx = -lc.unit * 2.5 if sidemask == 2 else lc.unit * 0.5 + extra
         all_solids.extend(translate_solid(s, dx, 0, 0) for s in right)
 
 
@@ -2701,7 +2842,7 @@ if _is_cq_editor():
     )
     _preset = _QUALITY_PRESETS.get(QUALITY, _QUALITY_PRESETS["production"])
     _kc = KeycapConfig(slices=_preset["slices"])
-    _runtime_note(f"[Ergohaven] MODE={MODE!r}, QUALITY={QUALITY!r} (slices={_kc.slices}), INCLUDE_FN_ROW={INCLUDE_FN_ROW}")
+    _runtime_note(f"[Ergohaven] MODE={MODE!r}, QUALITY={QUALITY!r} (slices={_kc.slices}), INCLUDE_FN_ROW={INCLUDE_FN_ROW}, LAYOUT_PROFILE={LAYOUT_PROFILE}")
     try:
         if MODE == "single":
             _result = build_test_keycap(_kc)
@@ -2734,12 +2875,15 @@ if _is_cq_editor():
 elif __name__ == "__main__":
     import argparse
 
-    parser = argparse.ArgumentParser(description="Ergohaven Keycaps v2 (CadQuery)")
+    parser = argparse.ArgumentParser(description="Sculpt v4 - Ergohaven Keycaps (CadQuery)")
     parser.add_argument("--mode", choices=["single", "left", "right", "both"],
                         default=MODE, help="Generation mode")
     parser.add_argument("--quality", choices=["draft", "production"],
                         default="production", help="Quality (draft=preview, production=export)")
-    parser.add_argument("--fn-row", action="store_true", help="Include the F-row")
+    parser.add_argument("--layout", choices=tuple(LAYOUT_PROFILES), default=LAYOUT_PROFILE,
+                        help=f"Layout and legend profile (default: {LAYOUT_PROFILE})")
+    parser.add_argument("--list-layouts", action="store_true", help="List profiles and key counts")
+    parser.add_argument("--fn-row", action="store_true", help="Enable all seven Fn positions per selected hand")
 
     parser.add_argument("--output", default=None, help="Output file (STEP/STL)")
     parser.add_argument("--slices", type=int, default=None,
@@ -2751,6 +2895,10 @@ elif __name__ == "__main__":
                                 help="Disable top engraving (keep inner labels and homing bumps)")
     parser.set_defaults(legends=TOP_LEGEND_ENABLED)
     args = parser.parse_args()
+    if args.list_layouts:
+        _list_layouts()
+        raise SystemExit(0)
+    LAYOUT_PROFILE = args.layout
     TOP_LEGEND_ENABLED = args.legends
 
 
